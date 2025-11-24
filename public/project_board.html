@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NexusFlow - Project Board</title>
+    <link href="./assets/css/tailwind.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        .task-card {
+            cursor: grab;
+        }
+
+        .task-card:active {
+            cursor: grabbing;
+        }
+
+        .column-drop-zone {
+            min-height: 200px;
+        }
+    </style>
+</head>
+
+<body class="bg-gray-50 h-screen flex flex-col overflow-hidden">
+    <!-- Navbar -->
+    <nav class="bg-white shadow-sm flex-shrink-0 z-10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <a href="dashboard.html" class="text-gray-500 hover:text-gray-700 mr-4">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
+                        </svg>
+                    </a>
+                    <h1 id="projectName" class="text-xl font-bold text-primary">Loading...</h1>
+                </div>
+                <div class="flex items-center">
+                    <button id="toggleChat" class="p-2 text-gray-500 hover:text-primary focus:outline-none">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z">
+                            </path>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="flex flex-1 overflow-hidden">
+        <!-- Kanban Board -->
+        <main class="flex-1 overflow-x-auto overflow-y-hidden bg-gray-100 p-6">
+            <div class="flex space-x-6 h-full">
+                <!-- To Do Column -->
+                <div class="flex-shrink-0 w-80 flex flex-col bg-gray-200 rounded-lg">
+                    <div class="p-4 font-bold text-gray-700 flex justify-between items-center">
+                        <span>To Do</span>
+                        <button onclick="openCreateTaskModal(1)" class="text-gray-500 hover:text-gray-700">+</button>
+                    </div>
+                    <div id="col-1" class="flex-1 p-2 overflow-y-auto column-drop-zone" ondrop="drop(event, 1)"
+                        ondragover="allowDrop(event)">
+                        <!-- Tasks -->
+                    </div>
+                </div>
+
+                <!-- In Progress Column -->
+                <div class="flex-shrink-0 w-80 flex flex-col bg-gray-200 rounded-lg">
+                    <div class="p-4 font-bold text-gray-700 flex justify-between items-center">
+                        <span>In Progress</span>
+                        <button onclick="openCreateTaskModal(2)" class="text-gray-500 hover:text-gray-700">+</button>
+                    </div>
+                    <div id="col-2" class="flex-1 p-2 overflow-y-auto column-drop-zone" ondrop="drop(event, 2)"
+                        ondragover="allowDrop(event)">
+                        <!-- Tasks -->
+                    </div>
+                </div>
+
+                <!-- Done Column -->
+                <div class="flex-shrink-0 w-80 flex flex-col bg-gray-200 rounded-lg">
+                    <div class="p-4 font-bold text-gray-700 flex justify-between items-center">
+                        <span>Done</span>
+                        <button onclick="openCreateTaskModal(3)" class="text-gray-500 hover:text-gray-700">+</button>
+                    </div>
+                    <div id="col-3" class="flex-1 p-2 overflow-y-auto column-drop-zone" ondrop="drop(event, 3)"
+                        ondragover="allowDrop(event)">
+                        <!-- Tasks -->
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Chat Sidebar -->
+        <aside id="chatSidebar"
+            class="w-80 bg-white border-l border-gray-200 flex flex-col transition-all duration-300 transform translate-x-0">
+            <div class="p-4 border-b border-gray-200 font-bold text-gray-700">Team Chat</div>
+            <div id="chatMessages" class="flex-1 p-4 overflow-y-auto space-y-4">
+                <!-- Messages -->
+            </div>
+            <div class="p-4 border-t border-gray-200">
+                <form id="chatForm" class="flex space-x-2">
+                    <input type="text" id="messageInput" class="input-field flex-1" placeholder="Type a message...">
+                    <button type="submit" class="btn btn-primary px-3">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path>
+                        </svg>
+                    </button>
+                </form>
+            </div>
+        </aside>
+    </div>
+
+    <!-- Create Task Modal -->
+    <div id="createTaskModal"
+        class="fixed inset-0 bg-gray-500 bg-opacity-75 hidden z-50 flex items-center justify-center">
+        <div class="bg-white rounded-lg p-6 w-full max-w-md">
+            <h3 class="text-lg font-medium text-gray-900 mb-4">Add Task</h3>
+            <form id="createTaskForm">
+                <input type="hidden" name="status_id" id="taskStatusId">
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700">Title</label>
+                    <input type="text" name="title" required class="input-field mt-1">
+                </div>
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700">Description</label>
+                    <textarea name="description" class="input-field mt-1"></textarea>
+                </div>
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700">Priority</label>
+                    <select name="priority" class="input-field mt-1">
+                        <option value="LOW">Low</option>
+                        <option value="MEDIUM" selected>Medium</option>
+                        <option value="HIGH">High</option>
+                    </select>
+                </div>
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700">Due Date</label>
+                    <input type="date" name="due_date" class="input-field mt-1">
+                </div>
+                <div class="flex justify-end space-x-3">
+                    <button type="button" onclick="document.getElementById('createTaskModal').classList.add('hidden')"
+                        class="btn btn-secondary">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Add</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="./assets/js/main.js"></script>
+    <script src="./assets/js/socket_client.js"></script>
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        const projectId = urlParams.get('id');
+        const user = JSON.parse(localStorage.getItem('user'));
+
+        if (!projectId) window.location.href = 'dashboard.html';
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            if (!checkAuth()) return;
+
+            // Load Project Details
+            try {
+                const res = await fetchWithAuth(`/api/projects/${projectId}`);
+                const project = await res.json();
+                document.getElementById('projectName').textContent = project.name;
+            } catch (error) {
+                console.error(error);
+            }
+
+            // Init Socket
+            initSocket(projectId);
+
+            // Load Tasks
+            loadTasks(projectId);
+
+            // Load Messages
+            loadMessages(projectId);
+
+            // Chat Toggle
+            document.getElementById('toggleChat').addEventListener('click', () => {
+                const sidebar = document.getElementById('chatSidebar');
+                sidebar.classList.toggle('translate-x-full');
+                sidebar.classList.toggle('hidden'); // Or use width 0
+                // Better implementation for toggle:
+                if (sidebar.style.display === 'none') {
+                    sidebar.style.display = 'flex';
+                } else {
+                    sidebar.style.display = 'none';
+                }
+            });
+
+            // Send Message
+            document.getElementById('chatForm').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const input = document.getElementById('messageInput');
+                const content = input.value.trim();
+                if (content) {
+                    sendMessage(projectId, user.id, content, user.full_name);
+                    // Optimistic UI update (optional, but socket will echo back)
+                    input.value = '';
+                }
+            });
+
+            // Create Task
+            document.getElementById('createTaskForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const formData = new FormData(e.target);
+                const data = Object.fromEntries(formData.entries());
+                data.project_id = projectId;
+
+                try {
+                    const res = await fetchWithAuth('/api/tasks', {
+                        method: 'POST',
+                        body: JSON.stringify(data)
+                    });
+                    if (res.ok) {
+                        document.getElementById('createTaskModal').classList.add('hidden');
+                        e.target.reset();
+                        loadTasks(projectId);
+                        notifyTaskUpdate(projectId, null, data.status_id);
+                    }
+                } catch (error) {
+                    console.error(error);
+                }
+            });
+        });
+
+        async function loadTasks(projectId) {
+            const res = await fetchWithAuth(`/api/projects/${projectId}/tasks`);
+            const tasks = await res.json();
+
+            // Clear columns
+            document.getElementById('col-1').innerHTML = '';
+            document.getElementById('col-2').innerHTML = '';
+            document.getElementById('col-3').innerHTML = '';
+
+            tasks.forEach(task => {
+                const card = document.createElement('div');
+                card.className = 'task-card bg-white p-4 rounded shadow mb-3 border-l-4 ' + getPriorityColor(task.priority);
+                card.draggable = true;
+                card.id = `task-${task.id}`;
+                card.ondragstart = (e) => drag(e, task.id);
+
+                card.innerHTML = `
+                    <h4 class="font-bold text-gray-800">${task.title}</h4>
+                    <p class="text-sm text-gray-600 mt-1">${task.description || ''}</p>
+                    <div class="mt-2 flex justify-between items-center text-xs text-gray-400">
+                        <span>${task.creator_name}</span>
+                        <span>${task.due_date ? new Date(task.due_date).toLocaleDateString() : ''}</span>
+                    </div>
+                `;
+
+                const col = document.getElementById(`col-${task.status_id}`);
+                if (col) col.appendChild(card);
+            });
+        }
+
+        async function loadMessages(projectId) {
+            const res = await fetchWithAuth(`/api/projects/${projectId}/messages`);
+            const messages = await res.json();
+            const container = document.getElementById('chatMessages');
+            container.innerHTML = '';
+            messages.forEach(msg => appendMessage(msg));
+            scrollToBottom();
+        }
+
+        function appendMessage(msg) {
+            const container = document.getElementById('chatMessages');
+            const isMe = msg.user_id === user.id;
+            const div = document.createElement('div');
+            div.className = `flex flex-col ${isMe ? 'items-end' : 'items-start'}`;
+            div.innerHTML = `
+                <div class="max-w-xs mx-2 py-2 px-3 rounded-lg ${isMe ? 'bg-primary text-white' : 'bg-gray-200 text-gray-800'}">
+                    <p class="text-xs ${isMe ? 'text-indigo-200' : 'text-gray-500'} mb-1">${msg.senderName || msg.full_name}</p>
+                    <p class="text-sm">${msg.content}</p>
+                </div>
+            `;
+            container.appendChild(div);
+            scrollToBottom();
+        }
+
+        function scrollToBottom() {
+            const container = document.getElementById('chatMessages');
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function getPriorityColor(priority) {
+            switch (priority) {
+                case 'HIGH': return 'border-red-500';
+                case 'MEDIUM': return 'border-yellow-500';
+                case 'LOW': return 'border-green-500';
+                default: return 'border-gray-500';
+            }
+        }
+
+        function openCreateTaskModal(statusId) {
+            document.getElementById('taskStatusId').value = statusId;
+            document.getElementById('createTaskModal').classList.remove('hidden');
+        }
+
+        // Drag and Drop Logic
+        function allowDrop(ev) {
+            ev.preventDefault();
+        }
+
+        function drag(ev, taskId) {
+            ev.dataTransfer.setData("text", taskId);
+        }
+
+        async function drop(ev, statusId) {
+            ev.preventDefault();
+            const taskId = ev.dataTransfer.getData("text");
+            const card = document.getElementById(`task-${taskId}`);
+
+            // Move in DOM immediately for responsiveness
+            const col = document.getElementById(`col-${statusId}`);
+            col.appendChild(card);
+
+            // Update Backend
+            try {
+                await fetchWithAuth(`/api/tasks/${taskId}/status`, {
+                    method: 'PUT',
+                    body: JSON.stringify({ status_id: statusId })
+                });
+                notifyTaskUpdate(projectId, taskId, statusId);
+            } catch (error) {
+                console.error('Failed to update task status', error);
+                // Revert if failed (optional)
+            }
+        }
+    </script>
+</body>
+
+</html>
